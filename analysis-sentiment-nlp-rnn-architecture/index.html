@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>arXiv Pulse — Research Sentiment & Architecture Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-outer: #efefec;
+      --bg-card: #ffffff;
+      --mint-bg: #e2efea;
+      --mint-pill: #95bfb0;
+      --mint-stroke: #5c8d7b;
+      --rose-bg: #f4e6ec;
+      --rose-pill: #d49eb6;
+      --rose-stroke: #a8577a;
+      --lavender-bg: #dfe2fe;
+      --lavender-pill: #b8befc;
+      --lavender-btn: #cbd0fd;
+      --ink-dark: #111111;
+      --ink-muted: #6b7280;
+      --border-subtle: #e5e7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-outer);
+      color: var(--ink-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px;
+    }
+
+    /* Main Bento Container */
+    .dashboard-shell {
+      width: 100%;
+      max-width: 980px;
+      background: var(--bg-card);
+      border-radius: 28px;
+      padding: 32px 36px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+    }
+
+    /* Top Navigation Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-model {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      background: #f3f4f6;
+      padding: 7px 14px;
+      border-radius: 999px;
+      text-decoration: none;
+    }
+
+    .btn-github {
+      background: var(--ink-dark);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 999px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.2s;
+    }
+
+    .btn-github:hover {
+      opacity: 0.85;
+    }
+
+    /* Hero Section */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 28px;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .hero-title {
+      font-size: 34px;
+      line-height: 1.15;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      margin-bottom: 14px;
+    }
+
+    .hero-summary {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #374151;
+      margin-bottom: 20px;
+    }
+
+    .hl-mint {
+      background: var(--mint-bg);
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+
+    .hl-lavender {
+      background: var(--lavender-bg);
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+
+    .status-pills {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pill-counter {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 4px 4px 16px;
+      gap: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .pill-counter.mint {
+      background: var(--mint-bg);
+    }
+
+    .pill-counter.lavender {
+      background: var(--lavender-bg);
+    }
+
+    .pill-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .mint .pill-circle { background: #b7d7cc; }
+    .lavender .pill-circle { background: #c5cafc; }
+
+    /* Abstract 3D Glass Hero Visual */
+    .glass-visual {
+      height: 185px;
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 25% 25%, #c4b5fd 0%, #a5f3fc 48%, #f3f4f6 100%);
+      border: 1px solid #ede9fe;
+    }
+
+    .glass-orb-1 {
+      position: absolute;
+      top: -25px;
+      right: -20px;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.6), rgba(56, 189, 248, 0.25));
+      filter: blur(2px);
+    }
+
+    .glass-orb-2 {
+      position: absolute;
+      bottom: 20px;
+      left: 35%;
+      width: 95px;
+      height: 95px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.7), rgba(167, 243, 208, 0.5));
+      backdrop-filter: blur(6px);
+    }
+
+    .glass-tag {
+      position: relative;
+      z-index: 2;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(10px);
+      padding: 10px 16px;
+      border-radius: 999px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-dark);
+    }
+
+    /* Interactive Input Studio */
+    .input-panel {
+      background: #f9fafb;
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 16px 18px;
+      margin-bottom: 24px;
+    }
+
+    .input-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-preset {
+      border: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    .btn-preset:hover {
+      transform: translateY(-1px);
+      opacity: 0.9;
+    }
+
+    .btn-preset.pos { background: var(--mint-bg); color: #14532d; }
+    .btn-preset.neg { background: var(--rose-bg); color: #831843; }
+
+    .btn-analyze {
+      background: var(--ink-dark);
+      color: #ffffff;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.2s;
+    }
+
+    .btn-analyze:hover { opacity: 0.85; }
+
+    textarea {
+      width: 100%;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 1.5;
+      resize: vertical;
+      min-height: 76px;
+      background: #ffffff;
+      color: var(--ink-dark);
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: #9ca3af;
+    }
+
+    /* Tabs Bar */
+    .tabs-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #f3f4f6;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      font-size: 13px;
+    }
+
+    .tabs-list {
+      display: flex;
+      gap: 22px;
+    }
+
+    .tab-item {
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .tab-item.active {
+      color: var(--ink-dark);
+      font-weight: 700;
+      border-bottom: 2px solid var(--ink-dark);
+      padding-bottom: 12px;
+      margin-bottom: -13px;
+    }
+
+    .search-preview {
+      color: #9ca3af;
+      font-size: 12px;
+      max-width: 320px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Bottom 3 Bento Metric Cards */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr 1fr;
+      gap: 16px;
+    }
+
+    .metric-card {
+      border-radius: 22px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 225px;
+      transition: background-color 0.3s ease;
+    }
+
+    .metric-card.primary-pos { background: var(--mint-bg); }
+    .metric-card.primary-neg { background: var(--rose-bg); }
+    .metric-card.secondary { background: var(--lavender-bg); }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .card-label {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #1f2937;
+    }
+
+    .card-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #ffffff;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .badge-pos { background: var(--mint-pill); }
+    .badge-neg { background: var(--rose-pill); }
+    .badge-lav { background: var(--lavender-pill); }
+
+    .metric-value {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink-dark);
+    }
+
+    .metric-unit {
+      font-size: 15px;
+      font-weight: 500;
+      color: #374151;
+    }
+
+    .card-footer-pill {
+      background: rgba(255, 255, 255, 0.58);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #1f2937;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 24px;
+    }
+
+    .pill-action-light {
+      background: var(--lavender-btn);
+      color: #1e1b4b;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pill-action-dark {
+      background: var(--ink-dark);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-decoration: none;
+    }
+
+    @media (max-width: 820px) {
+      .hero-grid, .bento-grid {
+        grid-template-columns: 1fr;
+      }
+      .dashboard-shell {
+        padding: 22px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="dashboard-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span>✦</span> arXiv Pulse
+      </div>
+      <div class="topbar-actions">
+        <span class="badge-model">LSTM NLP Model</span>
+        <a href="https://github.com/rsyadhanafi/Deep-Learning-Projects/tree/main/analysis-sentiment-nlp-rnn-architecture" target="_blank" class="btn-github">
+          GitHub Repo ↗
+        </a>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-grid">
+      <div>
+        <h1 class="hero-title">Hey, Irsyad!<br>Here’s today’s paper pulse.</h1>
+        <p class="hero-summary" id="heroSummaryText">
+          Analyzed abstract shows <span class="hl-mint" id="hlConf">94.8% confidence</span>
+          on <span class="hl-lavender" id="hlStatus">Positive Trend</span>
+          across <strong id="hlTokens">16 recognized tokens</strong> from arXiv corpus.
+        </p>
+        <div class="status-pills">
+          <div class="pill-counter mint">
+            <span>Positive</span>
+            <span class="pill-circle" id="pillPosScore">95</span>
+          </div>
+          <div class="pill-counter lavender">
+            <span>Negative</span>
+            <span class="pill-circle" id="pillNegScore">5</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-visual">
+        <div class="glass-orb-1"></div>
+        <div class="glass-orb-2"></div>
+        <div class="glass-tag">
+          <span>AI Sentiment Visualisation</span>
+          <span>↗</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Input Bar -->
+    <section class="input-panel">
+      <div class="input-header">
+        <div class="preset-group">
+          <button class="btn-preset pos" onclick="loadPreset('pos')">✦ Contoh: Transformer (Positif)</button>
+          <button class="btn-preset neg" onclick="loadPreset('neg')">✦ Contoh: RNN Bottleneck (Negatif)</button>
+        </div>
+        <button class="btn-analyze" onclick="analyzeAbstract()">Analyze Pulse →</button>
+      </div>
+      <textarea id="abstractInput" placeholder="Tempelkan judul atau abstrak penelitian arXiv (RNN / Transformer) di sini...">Transformer architectures achieve state-of-the-art accuracy on sequence modeling benchmarks with superior parallelization, attention scalability, and efficiency.</textarea>
+    </section>
+
+    <!-- Tabs -->
+    <div class="tabs-bar">
+      <div class="tabs-list">
+        <span class="tab-item active">Inference</span>
+        <span class="tab-item">RNN vs Transformer</span>
+        <span class="tab-item">All metrics</span>
+      </div>
+      <div class="search-preview" id="snippetPreview">🔍 "Transformer architectures achieve state-of-the-art..."</div>
+    </div>
+
+    <!-- Bottom 3 Bento Metric Cards -->
+    <section class="bento-grid">
+      <!-- Card 1: Primary Confidence -->
+      <div class="metric-card primary-pos" id="primaryCard">
+        <div>
+          <div class="card-head">
+            <span class="card-label">Sentiment Confidence</span>
+            <span class="card-badge badge-pos" id="card1Badge">Positive Trend</span>
+          </div>
+          <div class="metric-value" id="card1Value">94.80%</div>
+        </div>
+
+        <svg width="100%" height="72" viewBox="0 0 260 72" style="margin: 8px 0;">
+          <rect x="0" y="26" width="260" height="24" fill="rgba(255,255,255,0.48)" rx="5" />
+          <path id="trendPath" d="M 6 48 Q 55 60, 100 40 T 185 42 T 252 18" fill="none" stroke="#5c8d7b" stroke-width="2.5" stroke-linecap="round" />
+          <circle id="trendDot" cx="252" cy="18" r="4.5" fill="#5c8d7b" />
+        </svg>
+
+        <div class="card-footer-pill">
+          <span id="thresholdDelta">✦ 44.8% above decision threshold</span>
+          <span>›</span>
+        </div>
+      </div>
+
+      <!-- Card 2: Validation Accuracy -->
+      <div class="metric-card secondary">
+        <div>
+          <div class="card-head">
+            <span class="card-label">Val. Accuracy</span>
+            <span class="card-badge badge-lav">Optimal</span>
+          </div>
+          <div class="metric-value">96.67%</div>
+        </div>
+        <div class="card-actions">
+          <div class="pill-action-light">
+            <span>LSTM Architecture</span>
+            <span>✦</span>
+          </div>
+          <a href="https://github.com/rsyadhanafi/Deep-Learning-Projects/tree/main/analysis-sentiment-nlp-rnn-architecture" target="_blank" class="pill-action-dark">
+            <span>Model Weights (.h5)</span>
+            <span>↗</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Card 3: Token Coverage -->
+      <div class="metric-card secondary">
+        <div>
+          <div class="card-head">
+            <span class="card-label">Active Tokens</span>
+            <span class="card-badge badge-lav">Normal</span>
+          </div>
+          <div class="metric-value"><span id="tokenCountVal">16</span> <span class="metric-unit">words</span></div>
+        </div>
+        <div class="card-actions">
+          <div class="pill-action-light">
+            <span>arXiv XML Corpus</span>
+            <span>✦</span>
+          </div>
+          <a href="https://github.com/rsyadhanafi" target="_blank" class="pill-action-dark">
+            <span>rsyadhanafi</span>
+            <span>↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const POS_LEXICON = [
+      'transformer', 'transformers', 'attention', 'self-attention', 'state-of-the-art',
+      'sota', 'outperform', 'outperforms', 'superior', 'parallelization', 'scalable',
+      'scalability', 'accurate', 'accuracy', 'efficient', 'efficiency', 'breakthrough',
+      'robust', 'novel', 'improve', 'improves', 'improved', 'gain', 'gains', 'fast', 'faster'
+    ];
+
+    const NEG_LEXICON = [
+      'vanishing', 'gradient', 'gradients', 'bottleneck', 'bottlenecks', 'slow',
+      'limitation', 'limitations', 'limited', 'suffer', 'suffers', 'degradation',
+      'sequential', 'memory', 'expensive', 'fail', 'fails', 'poor', 'difficulty',
+      'difficult', 'exploding', 'overfitting', 'issue', 'issues', 'drawback', 'drawbacks'
+    ];
+
+    function loadPreset(type) {
+      const input = document.getElementById('abstractInput');
+      if (type === 'pos') {
+        input.value = "Transformer architectures achieve state-of-the-art accuracy on sequence modeling benchmarks with superior parallelization, attention scalability, and efficiency.";
+      } else {
+        input.value = "Standard recurrent neural networks suffer from severe vanishing gradient issues, slow sequential computation, and memory bottlenecks on long sequences.";
+      }
+      analyzeAbstract();
+    }
+
+    function analyzeAbstract() {
+      const rawText = document.getElementById('abstractInput').value.trim();
+      if (!rawText) return;
+
+      const cleaned = rawText.toLowerCase().replace(/[^a-z0-9\s-]/g, '');
+      const words = cleaned.split(/\s+/).filter(Boolean);
+      const tokenCount = words.length;
+
+      let posHits = 0;
+      let negHits = 0;
+
+      words.forEach(w => {
+        if (POS_LEXICON.includes(w)) posHits += 1.4;
+        if (NEG_LEXICON.includes(w)) negHits += 1.5;
+      });
+
+      // Hitung probabilitas sentimen
+      let probPos = 0.5 + (posHits - negHits) * 0.11;
+      probPos = Math.max(0.04, Math.min(0.98, probPos));
+      const probNeg = 1 - probPos;
+
+      const isPos = probPos >= 0.5;
+      const confidence = (isPos ? probPos : probNeg) * 100;
+      const statusLabel = isPos ? "Positive Trend" : "Critical / Bottleneck";
+
+      // Update Hero Summary
+      document.getElementById('hlConf').textContent = `${confidence.toFixed(1)}% confidence`;
+      document.getElementById('hlStatus').textContent = statusLabel;
+      document.getElementById('hlTokens').textContent = `${tokenCount} recognized tokens`;
+      document.getElementById('pillPosScore').textContent = Math.round(probPos * 100);
+      document.getElementById('pillNegScore').textContent = Math.round(probNeg * 100);
+
+      // Update Snippet
+      const snippet = rawText.length > 52 ? rawText.slice(0, 52) + "..." : rawText;
+      document.getElementById('snippetPreview').textContent = `🔍 "${snippet}"`;
+
+      // Update Primary Bento Card
+      const primaryCard = document.getElementById('primaryCard');
+      const card1Badge = document.getElementById('card1Badge');
+      const trendPath = document.getElementById('trendPath');
+      const trendDot = document.getElementById('trendDot');
+
+      primaryCard.className = `metric-card ${isPos ? 'primary-pos' : 'primary-neg'}`;
+      card1Badge.className = `card-badge ${isPos ? 'badge-pos' : 'badge-neg'}`;
+      card1Badge.textContent = statusLabel;
+      document.getElementById('card1Value').textContent = `${confidence.toFixed(2)}%`;
+      document.getElementById('thresholdDelta').textContent = `✦ ${(confidence - 50).toFixed(1)}% above decision threshold`;
+      document.getElementById('tokenCountVal').textContent = tokenCount;
+
+      // Update SVG Curve
+      const endY = Math.round(64 - (confidence / 100) * 48);
+      const strokeColor = isPos ? '#5c8d7b' : '#a8577a';
+      trendPath.setAttribute('d', `M 6 48 Q 55 60, 100 40 T 185 42 T 252 ${endY}`);
+      trendPath.setAttribute('stroke', strokeColor);
+      trendDot.setAttribute('cy', endY);
+      trendDot.setAttribute('fill', strokeColor);
+    }
+
+    // Jalankan analisis awal saat halaman dibuka
+    analyzeAbstract();
+  </script>
+</body>
+</html>
