@@ -1,0 +1,37 @@
+# Sensitive API Credentials (CRITICAL)
+kaggle.json
+.env
+*.pem
+*.key
+
+# Raw Datasets & Large Archives
+*.csv
+*.zip
+*.tar.gz
+dataset/
+data/
+
+# Saved Model Weights & Checkpoints
+*.h5
+*.keras
+*.pt
+*.pth
+*.pkl
+*.model
+*.npy
+*.vectors.npy
+
+# Python & Jupyter Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+venv/
+.venv/
+env/
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

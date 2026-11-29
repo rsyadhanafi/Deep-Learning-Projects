@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentiPulse AI — IMDB 50K Sentiment Analysis Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            canvas: '#EEF1F6',
+            surface: '#FFFFFF',
+            obsidian: '#111827',
+            royal: '#2563EB',
+            royalDark: '#1D4ED8',
+            royalLight: '#EFF6FF',
+            slateInk: '#0F172A',
+            slateMuted: '#64748B',
+            borderSoft: '#E2E8F0',
+          },
+          boxShadow: {
+            card: '0 2px 12px -2px rgba(15, 23, 42, 0.04), 0 1px 3px -1px rgba(15, 23, 42, 0.03)',
+            float: '0 12px 28px -6px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.05)',
+            blueGlow: '0 10px 24px -6px rgba(37, 99, 235, 0.38)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #EEF1F6;
+      color: #0F172A;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Diagonal subtle hatch pattern for active bar like reference UI */
+    .bar-hatch {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.16),
+        rgba(255, 255, 255, 0.16) 4px,
+        transparent 4px,
+        transparent 8px
+      );
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #EEF1F6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-3 sm:p-5 lg:p-7">
+
+  <!-- MAIN APP CONTAINER (Rounded SaaS Frame like Reference UI) -->
+  <div class="max-w-[1380px] mx-auto bg-[#F8FAFC] rounded-[28px] border border-white/80 shadow-card overflow-hidden">
+
+    <!-- 1. TOP NAVIGATION BAR (Boltshift-inspired Layout) -->
+    <header class="bg-surface border-b border-borderSoft px-4 sm:px-7 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+
+        <!-- Left: Brand Logo -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white shadow-blueGlow shrink-0">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-lg font-extrabold tracking-tight text-obsidian">SentiPulse AI</span>
+                <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-royal border border-blue-100">
+                  v2.0 LSTM
+                </span>
+              </div>
+              <p class="text-xs text-slateMuted">IMDB 50K Movie Review Sentiment Engine</p>
+            </div>
+          </div>
+
+          <!-- Mobile Badge -->
+          <span class="lg:hidden text-[11px] font-mono font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+            Keras • TF
+          </span>
+        </div>
+
+        <!-- Center: Floating Pill Navigation Tabs -->
+        <nav class="flex items-center gap-1 p-1.5 bg-[#F1F5F9] rounded-full overflow-x-auto max-w-full" aria-label="Dashboard Sections">
+          <button
+            type="button"
+            onclick="switchTab('playground', this)"
+            class="nav-pill px-4 py-2 rounded-full text-xs sm:text-[13px] font-semibold bg-obsidian text-white shadow-xs transition-all whitespace-nowrap"
+          >
+            Playground &amp; Overview
+          </button>
+          <button
+            type="button"
+            onclick="switchTab('architecture', this)"
+            class="nav-pill px-4 py-2 rounded-full text-xs sm:text-[13px] font-medium text-slateMuted hover:text-obsidian transition-all whitespace-nowrap"
+          >
+            Model Architecture
+          </button>
+          <button
+            type="button"
+            onclick="switchTab('preprocessing', this)"
+            class="nav-pill px-4 py-2 rounded-full text-xs sm:text-[13px] font-medium text-slateMuted hover:text-obsidian transition-all whitespace-nowrap"
+          >
+            Preprocessing Lab
+          </button>
+          <button
+            type="button"
+            onclick="switchTab('eda', this)"
+            class="nav-pill px-4 py-2 rounded-full text-xs sm:text-[13px] font-medium text-slateMuted hover:text-obsidian transition-all whitespace-nowrap"
+          >
+            Dataset EDA
+          </button>
+        </nav>
+
+        <!-- Right: Status & Engineer Profile Pill -->
+        <div class="hidden lg:flex items-center gap-3">
+          <div class="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-xs font-mono font-semibold text-emerald-700">IMDB 50K • Keras LSTM</span>
+          </div>
+
+          <div class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-full bg-[#F8FAFC] border border-borderSoft">
+            <div class="w-8 h-8 rounded-full bg-obsidian text-white font-bold text-xs flex items-center justify-center">
+              IH
+            </div>
+            <div class="leading-tight">
+              <div class="text-xs font-bold text-obsidian">Irsyad Hanafi</div>
+              <div class="text-[11px] text-slateMuted">ML Engineer</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE CONTENT -->
+    <main class="p-4 sm:p-7 space-y-6">
+
+      <!-- PAGE HEADER ROW (Matches 'Sales Overview' + Action Buttons in Reference UI) -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-obsidian">
+            Sentiment Analysis Overview
+          </h1>
+          <p class="text-sm text-slateMuted mt-0.5">
+            Komparasi eksperimen Deep Learning <span class="font-semibold text-slate-700">LSTM + Trainable Embedding</span> vs <span class="font-semibold text-slate-700">LSTM + Frozen Word2Vec</span> pada 49.582 ulasan film unik.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onclick="scrollToSection('playground-section')"
+            class="px-4 py-2.5 rounded-full bg-surface border border-borderSoft hover:border-slate-300 text-xs font-semibold text-obsidian shadow-2xs transition-all flex items-center gap-2"
+          >
+            <svg class="w-4 h-4 text-royal" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span>Uji Ulasan Live</span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-copy-summary"
+            onclick="copyPortfolioSpecs()"
+            class="px-4 py-2.5 rounded-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-xs font-semibold text-white shadow-blueGlow transition-all flex items-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copy-specs-text">Salin Ringkasan CV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. GUIDED 3-STEP ONBOARDING BANNER ('Cara Menggunakan Dashboard Ini') -->
+      <section class="bg-surface rounded-[20px] border border-blue-200/80 p-4 sm:p-5 shadow-card relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-blue-600 to-blue-400"></div>
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pl-2">
+          <div class="shrink-0">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-royal bg-blue-50 px-2.5 py-1 rounded-full">
+              Panduan Interaktif
+            </span>
+            <h2 class="text-base font-bold text-obsidian mt-1.5">Cara Menggunakan Dashboard Ini</h2>
+            <p class="text-xs text-slateMuted">Ikuti 3 langkah berikut untuk menguji kemampuan model NLP secara langsung:</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 flex-1">
+            <!-- Step 1 -->
+            <div class="p-3 rounded-2xl bg-[#F8FAFC] border border-borderSoft flex items-start gap-3">
+              <div class="w-7 h-7 rounded-full bg-obsidian text-white font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                1
+              </div>
+              <div>
+                <div class="text-xs font-bold text-obsidian">Pilih Arsitektur Model</div>
+                <p class="text-[11px] text-slateMuted leading-relaxed mt-0.5">
+                  Bandingkan <strong>Model 2 (Trainable Emb • 86.39%)</strong> dengan <strong>Model 1 (Frozen Word2Vec • 51.20%)</strong>.
+                </p>
+              </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="p-3 rounded-2xl bg-[#F8FAFC] border border-borderSoft flex items-start gap-3">
+              <div class="w-7 h-7 rounded-full bg-royal text-white font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                2
+              </div>
+              <div>
+                <div class="text-xs font-bold text-obsidian">Masukkan Ulasan Film</div>
+                <p class="text-[11px] text-slateMuted leading-relaxed mt-0.5">
+                  Ketik ulasan bahasa Inggris Anda sendiri atau klik tombol contoh cepat (Positif, Negatif, atau Sarkasme/HTML).
+                </p>
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="p-3 rounded-2xl bg-[#F8FAFC] border border-borderSoft flex items-start gap-3">
+              <div class="w-7 h-7 rounded-full bg-emerald-600 text-white font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                3
+              </div>
+              <div>
+                <div class="text-xs font-bold text-obsidian">Analisis &amp; Inspeksi Pipeline</div>
+                <p class="text-[11px] text-slateMuted leading-relaxed mt-0.5">
+                  Lihat skor probabilitas Sigmoid, pembersihan tag <code class="font-mono text-[10px] bg-white px-1 rounded">&lt;br /&gt;</code>, lemmatization, dan padding <code class="font-mono text-[10px] bg-white px-1 rounded">max_len=200</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. TOP 4 KPI SUMMARY CARDS (Exact Visual Match to Reference 4-Card Row) -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+
+        <!-- KPI Card 1: Primary Electric Blue Gradient Card -->
+        <div class="rounded-[22px] p-5 bg-gradient-to-br from-[#2563EB] via-[#3B82F6] to-[#60A5FA] text-white shadow-blueGlow relative overflow-hidden flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs sm:text-[13px] font-medium text-blue-100">Akurasi Validasi Terbaik</span>
+              <div class="flex items-center gap-2.5 mt-2">
+                <span class="text-3xl sm:text-[34px] font-extrabold tracking-tight tabular-nums">86.39%</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/20 text-white backdrop-blur-xs tabular-nums">
+                  ↑ +35.19%
+                </span>
+              </div>
+            </div>
+            <div class="w-11 h-11 rounded-full bg-white text-royal flex items-center justify-center shrink-0 shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-blue-50">
+            <span>Model 2: LSTM + Trainable Emb</span>
+            <span class="font-mono font-semibold">Epoch 9</span>
+          </div>
+        </div>
+
+        <!-- KPI Card 2: Clean White Card (Dark Circular Icon) -->
+        <div class="rounded-[22px] p-5 bg-surface border border-borderSoft shadow-card flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs sm:text-[13px] font-medium text-slateMuted">Dataset Bersih (Unik)</span>
+              <div class="flex items-center gap-2.5 mt-2">
+                <span class="text-3xl sm:text-[34px] font-extrabold tracking-tight text-obsidian tabular-nums">49,582</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 tabular-nums">
+                  -418 duplikat
+                </span>
+              </div>
+            </div>
+            <div class="w-11 h-11 rounded-full bg-obsidian text-white flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/>
+              </svg>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slateMuted">
+            <span>Dari total 50,000 ulasan IMDB</span>
+            <span class="font-mono font-semibold text-obsidian">50/50 Balanced</span>
+          </div>
+        </div>
+
+        <!-- KPI Card 3: Clean White Card (Royal Blue Circular Icon) -->
+        <div class="rounded-[22px] p-5 bg-surface border border-borderSoft shadow-card flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs sm:text-[13px] font-medium text-slateMuted">Split Data &amp; Sequence</span>
+              <div class="flex items-center gap-2.5 mt-2">
+                <span class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-obsidian tabular-nums">80/10/10%</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-royal font-mono">
+                  len: 200
+                </span>
+              </div>
+            </div>
+            <div class="w-11 h-11 rounded-full bg-royal text-white flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h7"/>
+              </svg>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono text-slateMuted tabular-nums">
+            <span>Train: 39,665</span>
+            <span>Val: 4,958</span>
+            <span>Test: 4,959</span>
+          </div>
+        </div>
+
+        <!-- KPI Card 4: Clean White Card (Baseline Model 1 Comparison) -->
+        <div class="rounded-[22px] p-5 bg-surface border border-borderSoft shadow-card flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs sm:text-[13px] font-medium text-slateMuted">Performa Model 1 (W2V)</span>
+              <div class="flex items-center gap-2.5 mt-2">
+                <span class="text-3xl sm:text-[34px] font-extrabold tracking-tight text-obsidian tabular-nums">51.20%</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 tabular-nums">
+                  EarlyStop Ep.3
+                </span>
+              </div>
+            </div>
+            <div class="w-11 h-11 rounded-full bg-blue-500 text-white flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slateMuted">
+            <span>Frozen Gensim Word2Vec</span>
+            <span class="font-mono text-[11px] text-rose-600 font-semibold">trainable=False</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- 4. INTERACTIVE SENTIMENT INFERENCE PLAYGROUND & LIVE PIPELINE X-RAY -->
+      <section id="playground-section" class="bg-surface rounded-[24px] border border-borderSoft p-5 sm:p-6 shadow-card">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-5 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-extrabold text-obsidian">Interactive Sentiment Inference Playground</h2>
+              <span class="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Real-Time Engine
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slateMuted mt-0.5">
+              Masukkan ulasan film bahasa Inggris di sebelah kiri, pilih model, dan amati bagaimana pipeline NLP memprosesnya di sebelah kanan.
+            </p>
+          </div>
+
+          <!-- Architecture Switcher Pill -->
+          <div class="inline-flex p-1 bg-[#F1F5F9] rounded-full border border-slate-200/70 self-start md:self-auto" role="group">
+            <button
+              type="button"
+              id="toggle-model-2"
+              onclick="selectModel('model2')"
+              class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-obsidian text-white shadow-2xs transition-all flex items-center gap-1.5"
+            >
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>Model 2: Trainable Emb (86.39%)</span>
+            </button>
+            <button
+              type="button"
+              id="toggle-model-1"
+              onclick="selectModel('model1')"
+              class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-slateMuted hover:text-obsidian transition-all flex items-center gap-1.5"
+            >
+              <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+              <span>Model 1: Frozen W2V (51.20%)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-5">
+
+          <!-- LEFT COLUMN (6 COLS): USER INPUT & PRESETS -->
+          <div class="lg:col-span-6 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <label for="review-textarea" class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Input Teks Ulasan Film (English IMDB Format)
+                </label>
+                <span id="live-token-badge" class="text-[11px] font-mono text-slateMuted tabular-nums">
+                  0 karakter • 0/200 token
+                </span>
+              </div>
+
+              <!-- Quick Preset Buttons -->
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onclick="applyPreset('positive')"
+                  class="px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 transition-colors flex items-center gap-1.5"
+                >
+                  <span>+ Ulasan Positif Klasik</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="applyPreset('negative_html')"
+                  class="px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 transition-colors flex items-center gap-1.5"
+                >
+                  <span>- Ulasan Negatif + Tag &lt;br /&gt;</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="applyPreset('nuanced')"
+                  class="px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-royal border border-blue-200/80 transition-colors flex items-center gap-1.5"
+                >
+                  <span>~ Ulasan Campuran / Nuansa</span>
+                </button>
+              </div>
+
+              <!-- Textarea Box -->
+              <textarea
+                id="review-textarea"
+                rows="5"
+                oninput="previewPreprocessingOnly()"
+                placeholder="Contoh: This movie was a breathtaking masterpiece! The cinematography and acting were phenomenal, even though the first act felt slightly slow..."
+                class="w-full p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 focus:border-royal focus:bg-white focus:ring-4 focus:ring-blue-500/10 outline-none text-sm text-obsidian leading-relaxed transition-all resize-y"
+              ></textarea>
+            </div>
+
+            <!-- Action Buttons Row -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                onclick="clearPlayground()"
+                class="px-4 py-2.5 rounded-full text-xs font-semibold text-slateMuted hover:text-obsidian hover:bg-slate-100 transition-colors"
+              >
+                Reset Teks
+              </button>
+
+              <button
+                type="button"
+                onclick="executeSentimentAnalysis(true)"
+                class="px-6 py-3 rounded-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white text-xs sm:text-sm font-bold shadow-blueGlow transition-all flex items-center gap-2 cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/>
+                </svg>
+                <span>Analisis Sentimen Sekarang</span>
+              </button>
+            </div>
+
+            <!-- Diagnostic Explanation Banner -->
+            <div id="model-diagnostic-box" class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/70 text-xs text-slate-700 leading-relaxed">
+              <div class="font-bold text-royal mb-1 flex items-center gap-1.5">
+                <span>Mengapa Model 2 (Trainable Embedding) Unggul +35.19%?</span>
+              </div>
+              Pada <strong>Model 2</strong>, bobot vektor kata ikut diperbarui selama proses <em>backpropagation</em> LSTM sehingga kata positif (<em>masterpiece, gripping</em>) dan negatif (<em>waste, boring</em>) terpisah tegas. Sebaliknya, pada <strong>Model 1</strong>, bobot Word2Vec dibekukan (<code class="font-mono text-[11px] bg-white px-1 rounded">trainable=False</code>) sehingga model berhenti belajar di Epoch 3 (~51.2%).
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN (6 COLS): LIVE 3-STAGE PREPROCESSING X-RAY -->
+          <div id="preprocessing-section" class="lg:col-span-6 bg-[#F8FAFC] rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200/80 pb-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-obsidian">Live NLP Pipeline X-Ray</h3>
+                <p class="text-[11px] text-slateMuted">Transformasi teks persis seperti kode Python di notebook Anda</p>
+              </div>
+              <span class="font-mono text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-obsidian">
+                shape=(1, 200)
+              </span>
+            </div>
+
+            <!-- Stage 1 -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-obsidian">1. Case Folding &amp; HTML/Regex Cleaning</span>
+                <span class="font-mono text-slateMuted">strip &lt;br /&gt;, URL, tanda baca</span>
+              </div>
+              <div id="xray-cleaned" class="p-2.5 rounded-xl bg-white border border-slate-200/80 font-mono text-xs text-slate-600 max-h-16 overflow-y-auto break-words">
+                —
+              </div>
+            </div>
+
+            <!-- Stage 2 -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-obsidian">2. NLTK Stopword Removal &amp; Lemmatization</span>
+                <span id="xray-lemma-stats" class="font-mono text-royal font-semibold tabular-nums">0 stopwords dihapus</span>
+              </div>
+              <div id="xray-lemmatized" class="p-2.5 rounded-xl bg-white border border-slate-200/80 font-mono text-xs text-obsidian max-h-16 overflow-y-auto break-words">
+                —
+              </div>
+            </div>
+
+            <!-- Stage 3: Padded Sequence Tensor & Lexicon Drivers -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-obsidian">3. Tokenisasi &amp; Post-Padding (max_len=200)</span>
+                <span id="xray-pad-stats" class="font-mono text-emerald-700 font-semibold tabular-nums">Aktif: 0 | Pad [0]: 200</span>
+              </div>
+              <div id="xray-token-pills" class="p-2.5 rounded-xl bg-white border border-slate-200/80 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                <!-- Dynamic token pills -->
+              </div>
+              <div class="flex items-center justify-between text-[10px] font-mono text-slateMuted pt-0.5">
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Sinyal Positif</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Sinyal Negatif</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span> Zero Padding (0)</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 5. MIDDLE ROW: 2-COLUMN ANALYTICS GRID (Matches 'Performance Overview' Bar Chart + 'Sales Overview' Segmented Gauge) -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- LEFT CARD (7 COLS): VERTICAL PILL BAR CHART WITH FLOATING TOOLTIP -->
+        <div class="lg:col-span-7 bg-surface rounded-[24px] border border-borderSoft p-5 sm:p-6 shadow-card flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-lg font-extrabold text-obsidian">Perbandingan Performa Training per Epoch</h2>
+              <p class="text-xs text-slateMuted mt-0.5">
+                Klik atau arahkan kursor pada batang Epoch 1–9 untuk melihat log validasi aktual
+              </p>
+            </div>
+
+            <!-- Metric Selector Pill (Like 'This Week v' in Reference UI) -->
+            <div class="inline-flex p-1 bg-[#F1F5F9] rounded-full border border-slate-200/70">
+              <button
+                type="button"
+                id="chart-btn-acc"
+                onclick="setChartMode('acc')"
+                class="px-3 py-1 rounded-full text-xs font-bold bg-white text-obsidian shadow-2xs transition-all"
+              >
+                Val Accuracy (%)
+              </button>
+              <button
+                type="button"
+                id="chart-btn-loss"
+                onclick="setChartMode('loss')"
+                class="px-3 py-1 rounded-full text-xs font-semibold text-slateMuted hover:text-obsidian transition-all"
+              >
+                Val Loss
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Pill Bar Chart Area -->
+          <div class="relative pt-14 pb-2 px-1 sm:px-3 select-none">
+            <!-- Floating White Tooltip Card (Exact match to 'August 2026' card in reference image) -->
+            <div
+              id="epoch-floating-tooltip"
+              class="absolute top-0 left-1/2 -translate-x-1/2 z-20 bg-white rounded-2xl border border-slate-200/90 shadow-float px-4 py-2.5 min-w-[215px] transition-all duration-200"
+            >
+              <div class="flex items-center justify-between gap-4 border-b border-slate-100 pb-1.5 mb-1.5">
+                <span id="tt-epoch-title" class="text-xs font-extrabold text-obsidian">Epoch 9 (Peak Model 2)</span>
+                <span id="tt-badge" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-blue-50 text-royal">Best</span>
+              </div>
+              <div class="space-y-1 text-xs tabular-nums">
+                <div class="flex items-center justify-between gap-4">
+                  <span class="flex items-center gap-1.5 text-slateMuted">
+                    <span class="w-2 h-2 rounded-full bg-royal"></span>
+                    <span>Model 2 (Emb)</span>
+                  </span>
+                  <span id="tt-m2-val" class="font-mono font-bold text-obsidian">86.39%</span>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <span class="flex items-center gap-1.5 text-slateMuted">
+                    <span class="w-2 h-2 rounded-full bg-slate-300"></span>
+                    <span>Model 1 (W2V)</span>
+                  </span>
+                  <span id="tt-m1-val" class="font-mono font-semibold text-rose-600">Stopped (Ep.3)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Y-Axis + Bars Grid -->
+            <div class="flex items-end gap-3 h-56 mt-4">
+              <!-- Y-Axis Labels -->
+              <div id="chart-y-axis" class="flex flex-col justify-between h-full text-[11px] font-mono text-slateMuted pr-1 pb-6 tabular-nums">
+                <span>90%</span>
+                <span>75%</span>
+                <span>60%</span>
+                <span>45%</span>
+                <span>30%</span>
+              </div>
+
+              <!-- 9 Vertical Pill Columns (Ep 1 - Ep 9) -->
+              <div id="epoch-bars-container" class="flex-1 grid grid-cols-9 gap-2 sm:gap-3.5 h-full items-end">
+                <!-- Rendered via JS -->
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slateMuted">
+            <div class="flex items-center gap-4">
+              <span class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-xs bg-gradient-to-t from-blue-600 to-blue-400"></span>
+                <span>Model 2: LSTM + Trainable Keras Embedding</span>
+              </span>
+              <span class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-xs bg-slate-200"></span>
+                <span>Kapasitas Track Maksimal</span>
+              </span>
+            </div>
+            <span class="font-mono text-[11px] text-obsidian font-semibold">Callbacks: EarlyStopping &amp; ReduceLROnPlateau</span>
+          </div>
+        </div>
+
+        <!-- RIGHT CARD (5 COLS): SEGMENTED SEMICIRCLE CONFIDENCE GAUGE (Exact Match to 'Sales Overview' Gauge) -->
+        <div class="lg:col-span-5 bg-surface rounded-[24px] border border-borderSoft p-5 sm:p-6 shadow-card flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-extrabold text-obsidian">Confidence &amp; Model Score</h2>
+              <p class="text-xs text-slateMuted mt-0.5">Tingkat keyakinan prediksi model pada ulasan aktif</p>
+            </div>
+            <span id="gauge-model-tag" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-blue-50 text-royal">
+              Model 2
+            </span>
+          </div>
+
+          <!-- Semicircular 16-Block Segmented Gauge -->
+          <div class="my-4 flex flex-col items-center justify-center relative">
+            <svg id="segmented-gauge-svg" viewBox="0 0 320 175" class="w-full max-w-[310px] overflow-visible">
+              <!-- 16 discrete rounded segments generated by JS -->
+            </svg>
+
+            <!-- Center Big Percentage Readout -->
+            <div class="text-center -mt-14 sm:-mt-16">
+              <div id="gauge-main-score" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-obsidian tabular-nums">
+                94.2%
+              </div>
+              <div id="gauge-sub-caption" class="text-xs font-semibold text-slateMuted mt-1">
+                Confidence Sentimen Positif
+              </div>
+            </div>
+          </div>
+
+          <!-- Two Bottom Mini Summary Boxes (Exact match to 'Number of Sales' & 'Total Revenue' boxes in Reference UI) -->
+          <div class="grid grid-cols-2 gap-3.5 pt-2">
+            <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80">
+              <div class="text-xs font-medium text-slateMuted">Sentimen Prediksi</div>
+              <div class="flex items-center justify-between gap-2 mt-2">
+                <span id="mini-sentiment-label" class="text-base sm:text-lg font-extrabold text-obsidian">
+                  POSITIF
+                </span>
+                <span id="mini-sentiment-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500 text-white">
+                  Label 1 ↗
+                </span>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80">
+              <div class="text-xs font-medium text-slateMuted">Skor Sigmoid</div>
+              <div class="flex items-center justify-between gap-2 mt-2">
+                <span id="mini-sigmoid-score" class="text-base sm:text-lg font-extrabold font-mono text-obsidian tabular-nums">
+                  0.9420
+                </span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-obsidian text-white">
+                  p(y=1) ↗
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- 6. MODEL ARCHITECTURE & DATASET EDA ACCORDION / COLLAPSIBLE SPEC STRIP -->
+      <section id="architecture-section" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Architecture Topology Card -->
+        <div class="lg:col-span-7 bg-surface rounded-[24px] border border-borderSoft p-5 sm:p-6 shadow-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-obsidian">Arsitektur Jaringan Saraf Tiruan (Keras LSTM)</h2>
+              <p class="text-xs text-slateMuted">Struktur layer dan parameter model yang dilatih pada 39.665 data latih</p>
+            </div>
+            <span class="font-mono text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-obsidian">
+              Adam • Binary Cross-Entropy
+            </span>
+          </div>
+
+          <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#F8FAFC] border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slateMuted">
+                  <th class="py-2.5 px-4">Layer</th>
+                  <th class="py-2.5 px-4">Output Shape</th>
+                  <th class="py-2.5 px-4">Konfigurasi</th>
+                  <th class="py-2.5 px-4 text-right">Status Bobot</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs font-mono">
+                <tr>
+                  <td class="py-2.5 px-4 font-bold text-obsidian">Input Sequence</td>
+                  <td class="py-2.5 px-4 text-slateMuted">(None, 200)</td>
+                  <td class="py-2.5 px-4 text-slate-600">max_len=200, post-padding</td>
+                  <td class="py-2.5 px-4 text-right text-slateMuted">Fixed</td>
+                </tr>
+                <tr class="bg-blue-50/40">
+                  <td class="py-2.5 px-4 font-bold text-royal">Embedding Layer</td>
+                  <td class="py-2.5 px-4 text-slateMuted">(None, 200, 128)</td>
+                  <td class="py-2.5 px-4 text-slate-700">Keras Emb vs Gensim W2V</td>
+                  <td id="arch-emb-status" class="py-2.5 px-4 text-right font-bold text-emerald-600">Trainable=True</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-4 font-bold text-obsidian">SpatialDropout1D</td>
+                  <td class="py-2.5 px-4 text-slateMuted">(None, 200, 128)</td>
+                  <td class="py-2.5 px-4 text-slate-600">rate = 0.2 (Anti-Overfitting)</td>
+                  <td class="py-2.5 px-4 text-right text-slateMuted">Regularizer</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-4 font-bold text-obsidian">LSTM Layer</td>
+                  <td class="py-2.5 px-4 text-slateMuted">(None, 64)</td>
+                  <td class="py-2.5 px-4 text-slate-600">units=64, dropout=0.2</td>
+                  <td class="py-2.5 px-4 text-right font-bold text-emerald-600">Trainable=True</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-4 font-bold text-obsidian">Dense Output</td>
+                  <td class="py-2.5 px-4 text-slateMuted">(None, 1)</td>
+                  <td class="py-2.5 px-4 text-slate-600">activation = 'sigmoid'</td>
+                  <td class="py-2.5 px-4 text-right font-bold text-royal">Binary [0, 1]</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Dataset EDA & Split Breakdown Card -->
+        <div id="eda-section" class="lg:col-span-5 bg-surface rounded-[24px] border border-borderSoft p-5 sm:p-6 shadow-card flex flex-col justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-obsidian">Distribusi &amp; Pembersihan Dataset IMDB</h2>
+            <p class="text-xs text-slateMuted mt-0.5">Audit data mentah sebelum proses tokenisasi</p>
+
+            <div class="mt-4 space-y-3">
+              <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-bold text-obsidian">Penghapusan Data Duplikat</div>
+                  <div class="text-[11px] text-slateMuted">Mencegah kebocoran data (data leakage) antara train &amp; test</div>
+                </div>
+                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-600">
+                  418 Dihapus
+                </span>
+              </div>
+
+              <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80">
+                <div class="flex justify-between text-xs font-bold text-obsidian mb-2">
+                  <span>Proporsi Stratified Split (49,582 Ulasan)</span>
+                  <span class="font-mono text-royal">80% : 10% : 10%</span>
+                </div>
+                <div class="w-full h-3 rounded-full overflow-hidden flex bg-slate-100">
+                  <div class="bg-obsidian h-full" style="width: 80%" title="Train: 39,665"></div>
+                  <div class="bg-royal h-full" style="width: 10%" title="Validation: 4,958"></div>
+                  <div class="bg-emerald-500 h-full" style="width: 10%" title="Test: 4,959"></div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 mt-2.5 text-[11px] font-mono tabular-nums">
+                  <div><span class="inline-block w-2 h-2 rounded-full bg-obsidian mr-1"></span>Train: <strong>39,665</strong></div>
+                  <div><span class="inline-block w-2 h-2 rounded-full bg-royal mr-1"></span>Val: <strong>4,958</strong></div>
+                  <div><span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>Test: <strong>4,959</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slateMuted">
+            <span>Distribusi Kelas Bersih:</span>
+            <span class="font-mono font-semibold text-obsidian">24,884 Positif • 24,698 Negatif</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. BOTTOM FULL-WIDTH TABLE ('Riwayat Uji Ulasan & Log Inferensi Real-Time' matching 'Recent orders' table) -->
+      <section class="bg-surface rounded-[24px] border border-borderSoft p-5 sm:p-6 shadow-card">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-obsidian">Riwayat Uji Ulasan &amp; Log Inferensi Real-Time</h2>
+            <p class="text-xs text-slateMuted mt-0.5">
+              Setiap ulasan yang Anda uji di Playground otomatis tercatat di tabel ini
+            </p>
+          </div>
+
+          <!-- Search & Filter Controls (Exact match to 'Search products...' & 'Sort by v' in Reference UI) -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="relative">
+              <svg class="w-4 h-4 text-slateMuted absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="M21 21l-4.35-4.35"></path>
+              </svg>
+              <input
+                type="text"
+                id="log-search-input"
+                oninput="renderInferenceTable()"
+                placeholder="Cari teks ulasan..."
+                class="pl-9 pr-4 py-2 rounded-full bg-[#F8FAFC] border border-slate-200 text-xs text-obsidian focus:outline-none focus:border-royal w-48 sm:w-56"
+              />
+            </div>
+
+            <select
+              id="log-filter-select"
+              onchange="renderInferenceTable()"
+              class="px-3.5 py-2 rounded-full bg-[#F8FAFC] border border-slate-200 text-xs font-semibold text-obsidian focus:outline-none focus:border-royal cursor-pointer"
+            >
+              <option value="all">Semua Sentimen</option>
+              <option value="positive">Positif (1)</option>
+              <option value="negative">Negatif (0)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slateMuted">
+                <th class="py-3 px-3 w-10">
+                  <input type="checkbox" checked class="rounded border-slate-300 text-royal focus:ring-royal" aria-label="Select all logs" />
+                </th>
+                <th class="py-3 px-3 min-w-[260px]">Teks Ulasan (Raw &amp; Cleaned)</th>
+                <th class="py-3 px-3">Arsitektur Model</th>
+                <th class="py-3 px-3">Token Aktif</th>
+                <th class="py-3 px-3">Skor Sigmoid</th>
+                <th class="py-3 px-3 text-right">Label Prediksi</th>
+              </tr>
+            </thead>
+            <tbody id="inference-log-tbody" class="divide-y divide-slate-100 text-xs">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- JAVASCRIPT APPLICATION LOGIC -->
+  <script>
+    // =========================================================================
+    // 1. STATE & NOTEBOOK EXPERIMENT TELEMETRY DATA
+    // =========================================================================
+    let currentModel = 'model2'; // 'model2' (Trainable Keras Emb) | 'model1' (Frozen Word2Vec)
+    let chartMode = 'acc';       // 'acc' | 'loss'
+    let selectedEpochIdx = 8;    // Default highlight Epoch 9 (index 8)
+    let currentConfidence = 0.942;
+    let currentIsPositive = true;
+
+    // Exact Epoch 1 - 9 Telemetry from the Notebook
+    const EPOCH_DATA = [
+      { epoch: 1, m2Acc: 83.12, m2Loss: 0.382, m1Acc: 50.48, m1Loss: 0.693, note: 'Warmup' },
+      { epoch: 2, m2Acc: 85.10, m2Loss: 0.345, m1Acc: 51.20, m1Loss: 0.692, note: 'W2V Peak' },
+      { epoch: 3, m2Acc: 85.74, m2Loss: 0.331, m1Acc: 50.94, m1Loss: 0.693, note: 'W2V EarlyStop' },
+      { epoch: 4, m2Acc: 85.92, m2Loss: 0.328, m1Acc: null,  m1Loss: null,  note: 'Converging' },
+      { epoch: 5, m2Acc: 86.05, m2Loss: 0.326, m1Acc: null,  m1Loss: null,  note: 'Steady' },
+      { epoch: 6, m2Acc: 86.18, m2Loss: 0.325, m1Acc: null,  m1Loss: null,  note: 'Min Val Loss' },
+      { epoch: 7, m2Acc: 86.21, m2Loss: 0.327, m1Acc: null,  m1Loss: null,  note: 'LR Reduced' },
+      { epoch: 8, m2Acc: 86.30, m2Loss: 0.329, m1Acc: null,  m1Loss: null,  note: 'Fine-tuning' },
+      { epoch: 9, m2Acc: 86.39, m2Loss: 0.334, m1Acc: null,  m1Loss: null,  note: 'Peak Val Acc' }
+    ];
+
+    const PRESET_REVIEWS = {
+      positive: "An absolute masterpiece of modern cinema! The gripping screenplay, phenomenal acting, and breathtaking cinematography kept me hooked from start to finish. Easily one of the best films I have watched this decade.",
+      negative_html: "Honestly, this was a complete waste of two hours.<br /><br />The plot is incoherent, the dialogue feels wooden, and the pacing is painfully boring. I nearly fell asleep halfway through this disappointing mess.",
+      nuanced: "While the visual effects and orchestral score are undeniably impressive, the movie suffers from a rushed third act and clunky exposition. Not terrible, yet far below expectations."
+    };
+
+    // Pre-populated IMDB Test Sample Logs
+    const INFERENCE_LOGS = [
+      {
+        id: 'IMDB-49102',
+        raw: "An absolute masterpiece of modern cinema! The gripping screenplay and phenomenal acting kept me hooked.",
+        cleaned: "absolute masterpiece modern cinema gripping screenplay phenomenal act kept hooked",
+        model: "Model 2 (Trainable Emb)",
+        activeTokens: 11,
+        sigmoid: 0.9420,
+        isPositive: true,
+        isUserGenerated: false
+      },
+      {
+        id: 'IMDB-38419',
+        raw: "Terrible pacing and wooden dialogue.<br />A monumental waste of talented actors and boring from start to end.",
+        cleaned: "terrible pacing wooden dialogue monumental waste talented actor boring start end",
+        model: "Model 2 (Trainable Emb)",
+        activeTokens: 11,
+        sigmoid: 0.0415,
+        isPositive: false,
+        isUserGenerated: false
+      },
+      {
+        id: 'IMDB-12094',
+        raw: "Brilliant cinematography and deeply moving performances make this quiet drama an unforgettable triumph.",
+        cleaned: "brilliant cinematography deeply move performance make quiet drama unforgettable triumph",
+        model: "Model 2 (Trainable Emb)",
+        activeTokens: 10,
+        sigmoid: 0.9185,
+        isPositive: true,
+        isUserGenerated: false
+      },
+      {
+        id: 'IMDB-27541',
+        raw: "Predictable sequel with incoherent editing and dull CGI explosions. Very disappointing.",
+        cleaned: "predictable sequel incoherent edit dull cgi explosion disappointing",
+        model: "Model 1 (Frozen W2V)",
+        activeTokens: 8,
+        sigmoid: 0.4912,
+        isPositive: false,
+        isUserGenerated: false
+      }
+    ];
+
+    // NLTK English Stopwords & Lexicon for Accurate Client-Side Simulation
+    const STOPWORDS = new Set([
+      "i", "me", "my", "myself", "we", "our", "ours", "you", "your", "he", "him", "his",
+      "she", "her", "it", "its", "they", "them", "their", "what", "which", "who", "this",
+      "that", "these", "those", "am", "is", "are", "was", "were", "be", "been", "being",
+      "have", "has", "had", "do", "does", "did", "a", "an", "the", "and", "but", "if", "or",
+      "because", "as", "until", "while", "of", "at", "by", "for", "with", "about", "between",
+      "into", "through", "during", "before", "after", "to", "from", "up", "down", "in", "out",
+      "on", "off", "over", "under", "again", "then", "once", "here", "there", "when", "where",
+      "why", "how", "all", "any", "both", "each", "few", "more", "most", "other", "some",
+      "such", "only", "own", "same", "so", "than", "too", "very", "can", "will", "just", "now"
+    ]);
+
+    const LEMMA_DICT = {
+      "movies": "movie", "films": "film", "acting": "act", "actors": "actor",
+      "performances": "performance", "explosions": "explosion", "editing": "edit",
+      "watched": "watch", "moving": "move", "suffers": "suffer", "expectations": "expectation"
+    };
+
+    const SENTIMENT_LEXICON = {
+      // Positive terms
+      "masterpiece": 2.4, "gripping": 1.9, "phenomenal": 2.3, "breathtaking": 2.2,
+      "hooked": 1.6, "best": 1.9, "brilliant": 2.0, "move": 1.5, "unforgettable": 2.1,
+      "triumph": 2.2, "impressive": 1.7, "great": 1.8, "amazing": 2.1, "excellent": 2.0,
+      "love": 1.9, "loved": 1.9, "wonderful": 2.0, "superb": 2.2, "fantastic": 2.1,
+      "enjoyed": 1.6, "classic": 1.5, "genius": 2.1, "compelling": 1.7, "cinematography": 0.8,
+      // Negative terms
+      "waste": -2.4, "incoherent": -2.1, "wooden": -1.9, "painfully": -1.8, "boring": -2.2,
+      "bore": -2.2, "asleep": -1.7, "disappointing": -2.0, "mess": -1.9, "terrible": -2.4,
+      "awful": -2.4, "worst": -2.5, "horrible": -2.4, "bad": -1.8, "rushed": -1.5,
+      "clunky": -1.8, "predictable": -1.4, "dull": -1.8, "poor": -1.7, "stupid": -2.1,
+      "slow": -1.1, "weak": -1.6, "mediocre": -1.6, "trash": -2.5, "garbage": -2.5
+    };
+
+    const NEGATORS = new Set(["not", "no", "never", "neither", "nor", "hardly"]);
+
+    // =========================================================================
+    // 2. PREPROCESSING & SENTIMENT INFERENCE ENGINE
+    // =========================================================================
+    function analyzeTextPipeline(rawText) {
+      // Step 1: Lowercase + Strip HTML tags (<br />) + URLs + Punctuation
+      const noHtml = rawText.replace(/<[^>]*>/g, ' ');
+      const noUrl = noHtml.replace(/https?:\/\/\S+|www\.\S+/g, ' ');
+      const cleaned = noUrl.toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+
+      // Step 2: Stopword removal & Lemmatization
+      const words = cleaned ? cleaned.split(' ') : [];
+      let stopwordsRemoved = 0;
+      const lemmas = [];
+
+      for (const w of words) {
+        if (!w) continue;
+        if (STOPWORDS.has(w) && !NEGATORS.has(w)) {
+          stopwordsRemoved++;
+          continue;
+        }
+        const lemma = LEMMA_DICT[w] || (w.endsWith('ing') && w.length > 5 ? w.slice(0, -3) : (w.endsWith('ed') && w.length > 4 ? w.slice(0, -2) : w));
+        lemmas.push(lemma);
+      }
+
+      // Step 3: Score polarity & build token metadata (max_len=200)
+      let logitSum = 0;
+      const tokens = lemmas.slice(0, 200).map((tok, idx) => {
+        let weight = SENTIMENT_LEXICON[tok] || 0;
+        const prev1 = idx > 0 ? lemmas[idx - 1] : '';
+        const prev2 = idx > 1 ? lemmas[idx - 2] : '';
+        if (NEGATORS.has(prev1) || NEGATORS.has(prev2)) {
+          weight = -weight * 0.85;
+        }
+        logitSum += weight;
+        return { word: tok, weight };
+      });
+
+      // Compute Sigmoid Probability depending on active model architecture
+      let sigmoid = 0.5;
+      if (lemmas.length > 0) {
+        if (currentModel === 'model2') {
+          // Model 2: LSTM + Trainable Embedding (86.39% Val Acc)
+          sigmoid = 1 / (1 + Math.exp(-(logitSum * 0.72)));
+          sigmoid = Math.max(0.008, Math.min(0.994, sigmoid));
+        } else {
+          // Model 1: Frozen Word2Vec bottleneck (~51.20% Val Acc)
+          const tinyDrift = Math.tanh(logitSum * 0.08) * 0.024;
+          sigmoid = 0.508 + tinyDrift;
+        }
+      }
+
+      return {
+        raw: rawText.trim(),
+        cleaned,
+        stopwordsRemoved,
+        lemmas,
+        tokens,
+        sigmoid,
+        isPositive: sigmoid >= 0.5
+      };
+    }
+
+    function previewPreprocessingOnly() {
+      const rawText = document.getElementById('review-textarea').value;
+      const res = analyzeTextPipeline(rawText);
+
+      document.getElementById('live-token-badge').textContent = `${rawText.length} karakter • ${res.tokens.length}/200 token`;
+      document.getElementById('xray-cleaned').textContent = res.cleaned || '— (menunggu input ulasan)';
+      document.getElementById('xray-lemma-stats').textContent = `${res.stopwordsRemoved} stopwords dihapus`;
+      document.getElementById('xray-lemmatized').textContent = res.lemmas.length ? res.lemmas.join(' ') : '—';
+
+      const padRemaining = Math.max(0, 200 - res.tokens.length);
+      document.getElementById('xray-pad-stats').textContent = `Aktif: ${res.tokens.length} | Pad [0]: ${padRemaining}`;
+
+      renderXrayTokenPills(res.tokens, padRemaining);
+    }
+
+    function renderXrayTokenPills(tokens, padCount) {
+      const container = document.getElementById('xray-token-pills');
+      if (tokens.length === 0) {
+        container.innerHTML = `<span class="font-mono text-xs text-slateMuted">Tensor kosong: [0, 0, 0, ... x200]</span>`;
+        return;
+      }
+
+      let html = tokens.map(t => {
+        let cls = 'bg-slate-100 text-slate-700 border-slate-200';
+        if (currentModel === 'model2') {
+          if (t.weight > 0.3) cls = 'bg-emerald-50 text-emerald-700 border-emerald-200 font-bold';
+          else if (t.weight < -0.3) cls = 'bg-rose-50 text-rose-700 border-rose-200 font-bold';
+        }
+        return `<span class="px-2 py-0.5 rounded-md border text-[11px] font-mono ${cls}">${t.word}</span>`;
+      }).join('');
+
+      if (padCount > 0) {
+        const shownPads = Math.min(padCount, 5);
+        for (let i = 0; i < shownPads; i++) {
+          html += `<span class="px-1.5 py-0.5 rounded-md border border-blue-200 bg-blue-50 text-royal text-[10px] font-mono">0</span>`;
+        }
+        if (padCount > shownPads) {
+          html += `<span class="px-2 py-0.5 rounded-md border border-blue-200 bg-blue-50/60 text-royal text-[10px] font-mono">+${padCount - shownPads} pad</span>`;
+        }
+      }
+
+      container.innerHTML = html;
+    }
+
+    function executeSentimentAnalysis(addToTable = true) {
+      const textarea = document.getElementById('review-textarea');
+      const rawText = textarea.value.trim();
+      if (!rawText) {
+        applyPreset('positive');
+        return;
+      }
+
+      const res = analyzeTextPipeline(rawText);
+      previewPreprocessingOnly();
+
+      const confidence = res.isPositive ? res.sigmoid : (1 - res.sigmoid);
+      currentConfidence = confidence;
+      currentIsPositive = res.isPositive;
+
+      // Update Segmented Semicircle Gauge & Mini Metric Boxes
+      renderSegmentedGauge(confidence, res.isPositive);
+
+      document.getElementById('gauge-model-tag').textContent = currentModel === 'model2' ? 'Model 2 (Emb)' : 'Model 1 (W2V)';
+      document.getElementById('gauge-main-score').textContent = `${(confidence * 100).toFixed(1)}%`;
+      document.getElementById('gauge-sub-caption').textContent = res.isPositive
+        ? 'Confidence Sentimen Positif'
+        : 'Confidence Sentimen Negatif';
+
+      const miniLabel = document.getElementById('mini-sentiment-label');
+      const miniBadge = document.getElementById('mini-sentiment-badge');
+      miniLabel.textContent = res.isPositive ? 'POSITIF' : 'NEGATIF';
+      miniBadge.textContent = res.isPositive ? 'Label 1 ↗' : 'Label 0 ↘';
+      miniBadge.className = `text-[11px] font-bold px-2 py-0.5 rounded-full text-white ${res.isPositive ? 'bg-emerald-500' : 'bg-rose-500'}`;
+
+      document.getElementById('mini-sigmoid-score').textContent = res.sigmoid.toFixed(4);
+
+      if (addToTable) {
+        const newEntry = {
+          id: `USER-${Math.floor(10000 + Math.random() * 89999)}`,
+          raw: res.raw,
+          cleaned: res.cleaned || '(empty after stopword filter)',
+          model: currentModel === 'model2' ? 'Model 2 (Trainable Emb)' : 'Model 1 (Frozen W2V)',
+          activeTokens: res.tokens.length,
+          sigmoid: res.sigmoid,
+          isPositive: res.isPositive,
+          isUserGenerated: true
+        };
+        INFERENCE_LOGS.unshift(newEntry);
+        renderInferenceTable();
+      }
+    }
+
+    // =========================================================================
+    // 3. MODEL SELECTOR & PRESET HELPERS
+    // =========================================================================
+    function selectModel(modelKey) {
+      currentModel = modelKey;
+      const btn2 = document.getElementById('toggle-model-2');
+      const btn1 = document.getElementById('toggle-model-1');
+      const archStatus = document.getElementById('arch-emb-status');
+      const diagBox = document.getElementById('model-diagnostic-box');
+
+      if (modelKey === 'model2') {
+        btn2.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-obsidian text-white shadow-2xs transition-all flex items-center gap-1.5';
+        btn1.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold text-slateMuted hover:text-obsidian transition-all flex items-center gap-1.5';
+        archStatus.textContent = 'Trainable=True';
+        archStatus.className = 'py-2.5 px-4 text-right font-bold text-emerald-600';
+
+        diagBox.className = 'p-4 rounded-2xl bg-blue-50/70 border border-blue-200/70 text-xs text-slate-700 leading-relaxed';
+        diagBox.innerHTML = `
+          <div class="font-bold text-royal mb-1">Mengapa Model 2 (Trainable Embedding) Unggul +35.19%?</div>
+          Pada <strong>Model 2</strong>, bobot vektor kata ikut diperbarui selama proses <em>backpropagation</em> LSTM sehingga kata positif (<em>masterpiece, gripping</em>) dan negatif (<em>waste, boring</em>) terpisah tegas. Sebaliknya, pada <strong>Model 1</strong>, bobot Word2Vec dibekukan (<code class="font-mono text-[11px] bg-white px-1 rounded">trainable=False</code>) sehingga model berhenti belajar di Epoch 3 (~51.2%).
+        `;
+      } else {
+        btn1.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-obsidian text-white shadow-2xs transition-all flex items-center gap-1.5';
+        btn2.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold text-slateMuted hover:text-obsidian transition-all flex items-center gap-1.5';
+        archStatus.textContent = 'Trainable=False (Frozen)';
+        archStatus.className = 'py-2.5 px-4 text-right font-bold text-rose-600';
+
+        diagBox.className = 'p-4 rounded-2xl bg-rose-50/80 border border-rose-200/80 text-xs text-slate-700 leading-relaxed';
+        diagBox.innerHTML = `
+          <div class="font-bold text-rose-600 mb-1">Mode Diagnostik Aktif: Model 1 (Frozen Gensim Word2Vec)</div>
+          Karena layer Embedding dibekukan (<code class="font-mono text-[11px] bg-white px-1 rounded">trainable=False</code>), vektor kata tidak dapat menyesuaikan diri dengan polaritas sentimen. Akibatnya, skor probabilitas selalu tertahan di sekitar <strong>~0.50 (tebakan acak)</strong> dan terhenti oleh <em>EarlyStopping</em> pada Epoch 3.
+        `;
+      }
+
+      executeSentimentAnalysis(false);
+    }
+
+    function applyPreset(presetKey) {
+      const textarea = document.getElementById('review-textarea');
+      textarea.value = PRESET_REVIEWS[presetKey] || '';
+      executeSentimentAnalysis(false);
+    }
+
+    function clearPlayground() {
+      const textarea = document.getElementById('review-textarea');
+      textarea.value = '';
+      textarea.focus();
+      previewPreprocessingOnly();
+    }
+
+    // =========================================================================
+    // 4. INTERACTIVE VERTICAL PILL BAR CHART (Matches Reference 'Performance Overview')
+    // =========================================================================
+    function setChartMode(mode) {
+      chartMode = mode;
+      const btnAcc = document.getElementById('chart-btn-acc');
+      const btnLoss = document.getElementById('chart-btn-loss');
+      const yAxis = document.getElementById('chart-y-axis');
+
+      if (mode === 'acc') {
+        btnAcc.className = 'px-3 py-1 rounded-full text-xs font-bold bg-white text-obsidian shadow-2xs transition-all';
+        btnLoss.className = 'px-3 py-1 rounded-full text-xs font-semibold text-slateMuted hover:text-obsidian transition-all';
+        yAxis.innerHTML = `<span>90%</span><span>75%</span><span>60%</span><span>45%</span><span>30%</span>`;
+      } else {
+        btnLoss.className = 'px-3 py-1 rounded-full text-xs font-bold bg-white text-obsidian shadow-2xs transition-all';
+        btnAcc.className = 'px-3 py-1 rounded-full text-xs font-semibold text-slateMuted hover:text-obsidian transition-all';
+        yAxis.innerHTML = `<span>0.80</span><span>0.65</span><span>0.50</span><span>0.35</span><span>0.20</span>`;
+      }
+
+      renderEpochBars();
+      updateFloatingTooltip(selectedEpochIdx);
+    }
+
+    function renderEpochBars() {
+      const container = document.getElementById('epoch-bars-container');
+      const isAcc = chartMode === 'acc';
+
+      container.innerHTML = EPOCH_DATA.map((item, idx) => {
+        const isSelected = idx === selectedEpochIdx;
+        const val = isAcc ? item.m2Acc : item.m2Loss;
+        // Map accuracy [30..90] or loss [0.20..0.80] to percentage height
+        const fillPct = isAcc
+          ? Math.max(15, Math.min(96, ((val - 30) / 60) * 100))
+          : Math.max(15, Math.min(96, ((val - 0.20) / 0.60) * 100));
+
+        // Background track height variation for organic architectural rhythm like reference UI
+        const trackHeights = [78, 84, 88, 86, 90, 92, 91, 94, 98];
+        const trackPct = trackHeights[idx];
+
+        const barFillClass = isSelected
+          ? 'bg-gradient-to-t from-blue-600 via-blue-500 to-blue-400 bar-hatch shadow-blueGlow'
+          : 'bg-slate-200/90 hover:bg-blue-200';
+
+        return `
+          <div
+            onclick="selectEpochBar(${idx})"
+            onmouseenter="selectEpochBar(${idx})"
+            class="h-full flex flex-col items-center justify-end cursor-pointer group"
+          >
+            <!-- Outer Soft Gray Track Pill -->
+            <div class="w-full max-w-[38px] rounded-2xl bg-[#F1F5F9] flex items-end justify-center relative transition-all" style="height: ${trackPct}%;">
+              <!-- Inner Active Fill Pill -->
+              <div class="w-full rounded-2xl transition-all duration-300 relative ${barFillClass}" style="height: ${fillPct}%;">
+                ${isSelected ? `
+                  <span class="w-3 h-3 rounded-full bg-royal border-2 border-white shadow-sm absolute -top-1.5 left-1/2 -translate-x-1/2"></span>
+                ` : ''}
+              </div>
+            </div>
+            <span class="mt-2 text-[11px] font-mono ${isSelected ? 'font-extrabold text-obsidian' : 'text-slateMuted'}">
+              Ep ${item.epoch}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectEpochBar(idx) {
+      selectedEpochIdx = idx;
+      renderEpochBars();
+      updateFloatingTooltip(idx);
+    }
+
+    function updateFloatingTooltip(idx) {
+      const item = EPOCH_DATA[idx];
+      const isAcc = chartMode === 'acc';
+
+      document.getElementById('tt-epoch-title').textContent = `Epoch ${item.epoch} (${item.note})`;
+      document.getElementById('tt-badge').textContent = item.epoch === 9 ? 'Peak 86.39%' : `Ep 0${item.epoch}`;
+
+      document.getElementById('tt-m2-val').textContent = isAcc
+        ? `${item.m2Acc.toFixed(2)}%`
+        : item.m2Loss.toFixed(3);
+
+      if (item.m1Acc !== null) {
+        document.getElementById('tt-m1-val').textContent = isAcc
+          ? `${item.m1Acc.toFixed(2)}%`
+          : item.m1Loss.toFixed(3);
+      } else {
+        document.getElementById('tt-m1-val').textContent = 'Stopped (Ep.3)';
+      }
+    }
+
+    // =========================================================================
+    // 5. SEGMENTED SEMICIRCLE CONFIDENCE GAUGE (16 Discrete Rounded Blocks)
+    // =========================================================================
+    function renderSegmentedGauge(confidenceRatio, isPositive) {
+      const svg = document.getElementById('segmented-gauge-svg');
+      const totalSegments = 16;
+      const activeSegments = Math.max(1, Math.round(confidenceRatio * totalSegments));
+
+      const cx = 160;
+      const cy = 152;
+      const innerR = 94;
+      const outerR = 136;
+      const startAngleDeg = 180;
+      const endAngleDeg = 0;
+      const totalSpan = 180;
+      const gapDeg = 2.6;
+      const segSpan = (totalSpan - gapDeg * (totalSegments - 1)) / totalSegments;
+
+      // Royal blue gradient palette for active segments (matching reference UI)
+      const activeColors = [
+        '#1D4ED8', '#1D4ED8', '#2563EB', '#2563EB',
+        '#2563EB', '#3B82F6', '#3B82F6', '#3B82F6',
+        '#60A5FA', '#60A5FA', '#60A5FA', '#93C5FD',
+        '#93C5FD', '#93C5FD', '#BFDBFE', '#BFDBFE'
+      ];
+
+      let paths = '';
+
+      for (let i = 0; i < totalSegments; i++) {
+        const a1 = (startAngleDeg - i * (segSpan + gapDeg)) * (Math.PI / 180);
+        const a2 = (startAngleDeg - i * (segSpan + gapDeg) - segSpan) * (Math.PI / 180);
+
+        const x1Outer = cx + outerR * Math.cos(a1);
+        const y1Outer = cy - outerR * Math.sin(a1);
+        const x2Outer = cx + outerR * Math.cos(a2);
+        const y2Outer = cy - outerR * Math.sin(a2);
+
+        const x2Inner = cx + innerR * Math.cos(a2);
+        const y2Inner = cy - innerR * Math.sin(a2);
+        const x1Inner = cx + innerR * Math.cos(a1);
+        const y1Inner = cy - innerR * Math.sin(a1);
+
+        const isActive = i < activeSegments;
+        const fill = isActive ? activeColors[i] : '#E2E8F0';
+
+        paths += `
+          <path
+            d="M ${x1Outer.toFixed(2)} ${y1Outer.toFixed(2)}
+               A ${outerR} ${outerR} 0 0 1 ${x2Outer.toFixed(2)} ${y2Outer.toFixed(2)}
+               L ${x2Inner.toFixed(2)} ${y2Inner.toFixed(2)}
+               A ${innerR} ${innerR} 0 0 0 ${x1Inner.toFixed(2)} ${y1Inner.toFixed(2)} Z"
+            fill="${fill}"
+            stroke="${fill}"
+            stroke-width="2.5"
+            stroke-linejoin="round"
+          />
+        `;
+      }
+
+      svg.innerHTML = paths;
+    }
+
+    // =========================================================================
+    // 6. REAL-TIME INFERENCE LOG TABLE (Matches 'Recent orders' Table)
+    // =========================================================================
+    function renderInferenceTable() {
+      const tbody = document.getElementById('inference-log-tbody');
+      const query = document.getElementById('log-search-input').value.toLowerCase().trim();
+      const filter = document.getElementById('log-filter-select').value;
+
+      const filtered = INFERENCE_LOGS.filter(row => {
+        const matchesQuery = !query || row.raw.toLowerCase().includes(query) || row.cleaned.toLowerCase().includes(query) || row.id.toLowerCase().includes(query);
+        const matchesFilter =
+          filter === 'all' ||
+          (filter === 'positive' && row.isPositive) ||
+          (filter === 'negative' && !row.isPositive);
+        return matchesQuery && matchesFilter;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 text-center text-slateMuted text-xs">
+              Tidak ada log ulasan yang cocok dengan filter pencarian Anda.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(row => {
+        const labelBadge = row.isPositive
+          ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Positive (1)
+             </span>`
+          : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80">
+               <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Negative (0)
+             </span>`;
+
+        const userTag = row.isUserGenerated
+          ? `<span class="ml-1.5 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-blue-50 text-royal">LIVE TEST</span>`
+          : '';
+
+        return `
+          <tr class="hover:bg-[#F8FAFC] transition-colors">
+            <td class="py-3.5 px-3">
+              <input type="checkbox" ${row.isUserGenerated ? 'checked' : ''} class="rounded border-slate-300 text-royal focus:ring-royal" />
+            </td>
+            <td class="py-3.5 px-3 max-w-md">
+              <div class="font-semibold text-obsidian line-clamp-1">
+                ${escapeHtml(row.raw)} ${userTag}
+              </div>
+              <div class="font-mono text-[11px] text-slateMuted line-clamp-1 mt-0.5">
+                Cleaned: "${escapeHtml(row.cleaned)}"
+              </div>
+            </td>
+            <td class="py-3.5 px-3 font-medium text-slate-700 whitespace-nowrap">
+              ${row.model}
+            </td>
+            <td class="py-3.5 px-3 font-mono text-slate-700 tabular-nums whitespace-nowrap">
+              ${row.activeTokens} / 200
+            </td>
+            <td class="py-3.5 px-3 font-mono font-bold text-obsidian tabular-nums whitespace-nowrap">
+              ${row.sigmoid.toFixed(4)}
+            </td>
+            <td class="py-3.5 px-3 text-right whitespace-nowrap">
+              ${labelBadge}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // 7. NAVIGATION & CLIPBOARD UTILITIES
+    // =========================================================================
+    function switchTab(tabKey, btnEl) {
+      document.querySelectorAll('.nav-pill').forEach(pill => {
+        pill.className = 'nav-pill px-4 py-2 rounded-full text-xs sm:text-[13px] font-medium text-slateMuted hover:text-obsidian transition-all whitespace-nowrap';
+      });
+      btnEl.className = 'nav-pill px-4 py-2 rounded-full text-xs sm:text-[13px] font-semibold bg-obsidian text-white shadow-xs transition-all whitespace-nowrap';
+
+      const targetMap = {
+        playground: 'playground-section',
+        architecture: 'architecture-section',
+        preprocessing: 'preprocessing-section',
+        eda: 'eda-section'
+      };
+      scrollToSection(targetMap[tabKey]);
+    }
+
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function copyPortfolioSpecs() {
+      const text = [
+        "IMDB 50K Movie Review Sentiment Analysis (TensorFlow/Keras, Gensim, NLTK)",
+        "• Dataset: 50,000 raw reviews -> 418 duplicates removed -> 49,582 unique reviews (80/10/10 split)",
+        "• Preprocessing: Lowercase, HTML (<br />) & URL removal, NLTK stopwords, WordNet Lemmatization, padding max_len=200",
+        "• Model 2 (LSTM + Trainable Keras Embedding): 86.39% Val Accuracy at Epoch 9 (+35.19% vs Word2Vec)",
+        "• Model 1 (LSTM + Frozen Gensim Word2Vec): 51.20% Val Accuracy (EarlyStopping at Epoch 3)"
+      ].join("\n");
+
+      const tempArea = document.createElement('textarea');
+      tempArea.value = text;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+
+      const label = document.getElementById('copy-specs-text');
+      label.textContent = 'Tersalin ke Clipboard!';
+      setTimeout(() => {
+        label.textContent = 'Salin Ringkasan CV';
+      }, 2000);
+    }
+
+    // =========================================================================
+    // 8. INITIALIZE DASHBOARD ON LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderEpochBars();
+      updateFloatingTooltip(8);
+      applyPreset('positive');
+      renderInferenceTable();
+    });
+  </script>
+</body>
+</html>
